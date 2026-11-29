@@ -122,6 +122,8 @@ object Constants {
         const val KEY_KNOWN_PROFILES = "known_profiles"
         const val KEY_SHOW_FIREWALL_START_PROMPT = "show_firewall_start_prompt"
         const val KEY_USE_DYNAMIC_COLORS = "use_dynamic_colors"
+        /** Which palette Monet builds: the device's own or the neutral Monochrome preset. */
+        const val KEY_DYNAMIC_COLOR_PRESET = "dynamic_color_preset"
         const val KEY_APP_LANGUAGE = "app_language"
         const val KEY_CONFIRM_RULE_CHANGES = "confirm_rule_changes"
         const val KEY_CONFIRM_FIREWALL_STOP = "confirm_firewall_stop"
@@ -153,6 +155,11 @@ object Constants {
         const val LANGUAGE_RUSSIAN = "ru"
         const val LANGUAGE_ARABIC = "ar"
         const val LANGUAGE_POLISH = "pl"
+        const val LANGUAGE_SPANISH = "es"
+
+        /** Monet palettes. "system" is Android's wallpaper palette, "monochrome" the neutral one. */
+        const val DYNAMIC_COLOR_PRESET_SYSTEM = "system"
+        const val DYNAMIC_COLOR_PRESET_MONOCHROME = "monochrome"
 
         const val MODE_AUTO = "auto"
         const val MODE_VPN = "vpn"
@@ -169,6 +176,7 @@ object Constants {
         const val DEFAULT_INCLUDE_OTHER_USERS = false
         const val DEFAULT_SHOW_FIREWALL_START_PROMPT = true
         const val DEFAULT_USE_DYNAMIC_COLORS = false
+        const val DEFAULT_DYNAMIC_COLOR_PRESET = DYNAMIC_COLOR_PRESET_SYSTEM
         const val DEFAULT_APP_LANGUAGE = LANGUAGE_SYSTEM_DEFAULT
         const val DEFAULT_CONFIRM_RULE_CHANGES = true
 

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.DynamicColorsOptions
 import com.topjohnwu.superuser.Shell
 import io.github.dorumrr.de1984.data.firewall.ConnectivityManagerFirewallBackend
 import io.github.dorumrr.de1984.data.firewall.IptablesFirewallBackend
@@ -209,8 +210,22 @@ class De1984Application : Application() {
 
             if (useDynamicColors) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    DynamicColors.applyToActivitiesIfAvailable(this)
-                    AppLogger.d(TAG, "Dynamic colors enabled and applied (Android 12+)")
+                    val preset = prefs.getString(
+                        Constants.Settings.KEY_DYNAMIC_COLOR_PRESET,
+                        Constants.Settings.DEFAULT_DYNAMIC_COLOR_PRESET
+                    ) ?: Constants.Settings.DEFAULT_DYNAMIC_COLOR_PRESET
+
+                    // Monochrome maps Monet accents to system neutral tones.
+                    val options = DynamicColorsOptions.Builder()
+                        .apply {
+                            if (preset == Constants.Settings.DYNAMIC_COLOR_PRESET_MONOCHROME) {
+                                setThemeOverlay(R.style.ThemeOverlay_De1984_Monochrome)
+                            }
+                        }
+                        .build()
+
+                    DynamicColors.applyToActivitiesIfAvailable(this, options)
+                    AppLogger.d(TAG, "Dynamic colors enabled and applied (Android 12+), preset=$preset")
                 } else {
                     AppLogger.d(TAG, "Dynamic colors enabled but not available (Android < 12)")
                 }

@@ -97,7 +97,11 @@ class SettingsViewModel(
             showFirewallStartPrompt = prefs.getBoolean(Constants.Settings.KEY_SHOW_FIREWALL_START_PROMPT, Constants.Settings.DEFAULT_SHOW_FIREWALL_START_PROMPT),
             confirmRuleChanges = prefs.getBoolean(Constants.Settings.KEY_CONFIRM_RULE_CHANGES, Constants.Settings.DEFAULT_CONFIRM_RULE_CHANGES),
             confirmFirewallStop = prefs.getBoolean(Constants.Settings.KEY_CONFIRM_FIREWALL_STOP, Constants.Settings.DEFAULT_CONFIRM_FIREWALL_STOP),
-            useDynamicColors = prefs.getBoolean(Constants.Settings.KEY_USE_DYNAMIC_COLORS, Constants.Settings.DEFAULT_USE_DYNAMIC_COLORS)
+            useDynamicColors = prefs.getBoolean(Constants.Settings.KEY_USE_DYNAMIC_COLORS, Constants.Settings.DEFAULT_USE_DYNAMIC_COLORS),
+            dynamicColorPreset = prefs.getString(
+                Constants.Settings.KEY_DYNAMIC_COLOR_PRESET,
+                Constants.Settings.DEFAULT_DYNAMIC_COLOR_PRESET
+            ) ?: Constants.Settings.DEFAULT_DYNAMIC_COLOR_PRESET
         )
     }
 
@@ -600,6 +604,11 @@ class SettingsViewModel(
     fun setUseDynamicColors(enabled: Boolean, showRestartDialog: Boolean = false) {
         _uiState.value = _uiState.value.copy(useDynamicColors = enabled, requiresRestart = showRestartDialog)
         saveSetting(Constants.Settings.KEY_USE_DYNAMIC_COLORS, enabled)
+    }
+
+    fun setDynamicColorPreset(preset: String, showRestartDialog: Boolean = true) {
+        _uiState.value = _uiState.value.copy(dynamicColorPreset = preset, requiresRestart = showRestartDialog)
+        saveSetting(Constants.Settings.KEY_DYNAMIC_COLOR_PRESET, preset)
     }
 
     fun clearRestartPrompt() {
@@ -1439,6 +1448,7 @@ data class SettingsUiState(
     val confirmRuleChanges: Boolean = Constants.Settings.DEFAULT_CONFIRM_RULE_CHANGES,
     val confirmFirewallStop: Boolean = Constants.Settings.DEFAULT_CONFIRM_FIREWALL_STOP,
     val useDynamicColors: Boolean = Constants.Settings.DEFAULT_USE_DYNAMIC_COLORS,
+    val dynamicColorPreset: String = Constants.Settings.DEFAULT_DYNAMIC_COLOR_PRESET,
     val appLanguage: String = Constants.Settings.DEFAULT_APP_LANGUAGE,
 
     val requiresRestart: Boolean = false,

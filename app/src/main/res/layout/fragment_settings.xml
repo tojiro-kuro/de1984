@@ -707,6 +707,66 @@
 
                 </LinearLayout>
 
+                <!-- Dynamic Color palette (visible only while Dynamic Color is on) -->
+                <LinearLayout
+                    android:id="@+id/dynamic_color_preset_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_dynamic_color_preset_title"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="?android:attr/textColorPrimary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/settings_dynamic_color_preset_description"
+                        android:textSize="12sp"
+                        android:textColor="?android:attr/textColorSecondary" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/dynamic_color_preset_layout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:boxBackgroundMode="outline"
+                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusTopEnd="12dp"
+                        app:boxCornerRadiusBottomStart="12dp"
+                        app:boxCornerRadiusBottomEnd="12dp"
+                        app:hintEnabled="false"
+                        app:expandedHintEnabled="false"
+                        app:hintAnimationEnabled="false"
+                        app:endIconMode="dropdown_menu"
+                        style="@style/Widget.De1984.TextInputLayout.Compact">
+
+                        <AutoCompleteTextView
+                            android:id="@+id/dynamic_color_preset_dropdown"
+                            android:layout_width="match_parent"
+                            android:layout_height="41dp"
+                            android:inputType="none"
+                            android:focusable="false"
+                            android:focusableInTouchMode="false"
+                            android:cursorVisible="false"
+                            android:textIsSelectable="false"
+                            android:textSize="14sp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:paddingTop="10dp"
+                            android:paddingBottom="10dp" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                </LinearLayout>
+
                 <!-- Language Selection -->
                 <LinearLayout
                     android:layout_width="match_parent"

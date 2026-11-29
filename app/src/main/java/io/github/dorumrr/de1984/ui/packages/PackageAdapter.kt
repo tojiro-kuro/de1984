@@ -20,6 +20,8 @@ import io.github.dorumrr.de1984.utils.Constants
 import io.github.dorumrr.de1984.utils.PackageUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -32,6 +34,15 @@ class PackageAdapter(
     companion object {
         private const val TAG = "PackageAdapter"
         private const val ICON_CACHE_SIZE = 100
+        private const val PAYLOAD_SELECTION = "selection"
+    }
+
+    // One scope for the list; a per-holder scope leaked work on every recycle.
+    private val iconLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        iconLoadScope.cancel()
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 
     init {
@@ -68,7 +79,8 @@ class PackageAdapter(
             ::isPackageSelected,
             ::canSelectPackage,
             ::togglePackageSelection,
-            iconCache
+            iconCache,
+            iconLoadScope
         )
     }
 
@@ -79,6 +91,19 @@ class PackageAdapter(
     override fun onBindViewHolder(holder: PackageViewHolder, position: Int) {
         val item = getItem(position)
         holder.bind(item, showIcons, isSelectionMode)
+    }
+
+    override fun onBindViewHolder(holder: PackageViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.contains(PAYLOAD_SELECTION)) {
+            holder.updateSelection(isSelectionMode)
+        } else {
+            onBindViewHolder(holder, position)
+        }
+    }
+
+    private fun notifySelectionChanged(packageId: PackageId) {
+        val index = currentList.indexOfFirst { it.id == packageId }
+        if (index >= 0) notifyItemChanged(index, PAYLOAD_SELECTION)
     }
 
     override fun submitList(list: List<Package>?) {
@@ -140,7 +165,7 @@ class PackageAdapter(
             selectedPackages.size < Constants.Packages.MultiSelect.MAX_SELECTION_COUNT) {
             selectedPackages.add(packageId)
             onSelectionChanged?.invoke(selectedPackages)
-            notifyDataSetChanged()
+            notifySelectionChanged(packageId)
         }
     }
 
@@ -171,7 +196,7 @@ class PackageAdapter(
             selectedPackages.add(packageId)
         }
         onSelectionChanged?.invoke(selectedPackages)
-        notifyDataSetChanged()
+        notifySelectionChanged(pkg.id)
     }
 
     class PackageViewHolder(
@@ -181,32 +206,32 @@ class PackageAdapter(
         private val isPackageSelected: (PackageId) -> Boolean,
         private val canSelectPackage: (Package) -> Boolean,
         private val togglePackageSelection: (Package) -> Unit,
-        private val iconCache: LruCache<String, Drawable>
+        private val iconCache: LruCache<String, Drawable>,
+        private val iconScope: CoroutineScope
     ) : RecyclerView.ViewHolder(binding.root) {
-
-        private val scope = CoroutineScope(Dispatchers.Main)
 
         // Track current package for race condition prevention
         private var currentPackage: Package? = null
+
+        fun updateSelection(isSelectionMode: Boolean) {
+            val pkg = currentPackage ?: return
+            if (isSelectionMode) {
+                binding.selectionCheckbox.visibility = View.VISIBLE
+                binding.selectionCheckbox.isChecked = isPackageSelected(pkg.id)
+                binding.selectionCheckbox.isEnabled = canSelectPackage(pkg)
+                binding.root.alpha = if (canSelectPackage(pkg)) 1.0f else 0.5f
+            } else {
+                binding.selectionCheckbox.visibility = View.GONE
+                binding.root.alpha = 1.0f
+            }
+        }
 
         fun bind(pkg: Package, showIcons: Boolean, isSelectionMode: Boolean) {
             currentPackage = pkg
             binding.appName.text = pkg.name
             binding.packageName.text = pkg.packageName
 
-            if (isSelectionMode) {
-                binding.selectionCheckbox.visibility = View.VISIBLE
-                val isSelected = isPackageSelected(pkg.id)
-                val canSelect = canSelectPackage(pkg)
-
-                binding.selectionCheckbox.isChecked = isSelected
-                binding.selectionCheckbox.isEnabled = canSelect
-
-                binding.root.alpha = if (canSelect) 1.0f else 0.5f
-            } else {
-                binding.selectionCheckbox.visibility = View.GONE
-                binding.root.alpha = 1.0f
-            }
+            updateSelection(isSelectionMode)
 
             if (showIcons) {
                 val iconCacheKey = "${pkg.packageName}_${pkg.userId}"
@@ -218,7 +243,7 @@ class PackageAdapter(
                     binding.appIcon.setImageResource(R.drawable.de1984_icon)
 
                     val context = binding.root.context
-                    scope.launch {
+                    iconScope.launch {
                         val icon = withContext(Dispatchers.IO) {
                             PackageUtils.getPackageIcon(context, pkg.packageName, pkg.userId)
                         }

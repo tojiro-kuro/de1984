@@ -41,6 +41,10 @@ object AppLogger {
     private var isLoggingEnabled = BuildConfig.DEBUG
     
     private val logDateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+
+    // Throttle: updateStats() scans the whole log file on every call.
+    private const val STATS_REFRESH_INTERVAL_MS = 1000L
+    private var lastStatsUpdateMs = 0L
     
     enum class LogLevel {
         VERBOSE, DEBUG, INFO, WARN, ERROR
@@ -142,9 +146,9 @@ object AppLogger {
                         }
                     }
                 }
-                
-                updateStats()
-                
+
+                updateStatsIfDue()
+
             } catch (e: Exception) {
                 if (BuildConfig.DEBUG) {
                     Log.e("De1984/AppLogger", "Failed to write log", e)
@@ -168,6 +172,12 @@ object AppLogger {
         }
     }
     
+    private fun updateStatsIfDue(now: Long = System.currentTimeMillis()) {
+        if (now - lastStatsUpdateMs < STATS_REFRESH_INTERVAL_MS) return
+        lastStatsUpdateMs = now
+        updateStats()
+    }
+
     private fun updateStats() {
         val file = logFile ?: return
         try {
@@ -257,6 +267,7 @@ object AppLogger {
                 }
                 _logCount.value = 0
                 _logFileSize.value = 0
+                lastStatsUpdateMs = 0
             } catch (e: Exception) {
             }
         }

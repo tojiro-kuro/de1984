@@ -27,6 +27,8 @@ import io.github.dorumrr.de1984.domain.model.PackageType
 import io.github.dorumrr.de1984.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -44,6 +46,15 @@ class NetworkPackageAdapter(
     companion object {
         private const val TAG = "NetworkPackageAdapter"
         private const val ICON_CACHE_SIZE = 100
+        private const val PAYLOAD_SELECTION = "selection"
+    }
+
+    // One scope for the list; a per-holder scope leaked work on every recycle.
+    private val iconLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        iconLoadScope.cancel()
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 
     init {
@@ -134,12 +145,26 @@ class NetworkPackageAdapter(
             iconCache,
             { hasCellular },
             ::isRefusedByBackend,
-            { cachedBackendType == FirewallBackendType.IPTABLES }
+            { cachedBackendType == FirewallBackendType.IPTABLES },
+            iconLoadScope
         )
     }
 
     override fun onBindViewHolder(holder: NetworkPackageViewHolder, position: Int) {
         holder.bind(getItem(position), isSelectionMode)
+    }
+
+    override fun onBindViewHolder(holder: NetworkPackageViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.contains(PAYLOAD_SELECTION)) {
+            holder.updateSelection(isSelectionMode)
+        } else {
+            onBindViewHolder(holder, position)
+        }
+    }
+
+    private fun notifySelectionChanged(packageId: PackageId) {
+        val index = currentList.indexOfFirst { it.id == packageId }
+        if (index >= 0) notifyItemChanged(index, PAYLOAD_SELECTION)
     }
 
     fun setOnSelectionLimitReachedListener(listener: () -> Unit) {
@@ -190,7 +215,7 @@ class NetworkPackageAdapter(
             selectedPackages.size < Constants.Packages.MultiSelect.MAX_SELECTION_COUNT) {
             selectedPackages.add(packageId)
             onSelectionChanged?.invoke(selectedPackages)
-            notifyDataSetChanged()
+            notifySelectionChanged(packageId)
         }
     }
 
@@ -226,7 +251,7 @@ class NetworkPackageAdapter(
         if (selectedPackages.contains(packageId)) {
             selectedPackages.remove(packageId)
             onSelectionChanged?.invoke(selectedPackages)
-            notifyDataSetChanged()
+            notifySelectionChanged(packageId)
             return
         }
 
@@ -254,7 +279,7 @@ class NetworkPackageAdapter(
         selectedPackages.add(packageId)
 
         onSelectionChanged?.invoke(selectedPackages)
-        notifyDataSetChanged()
+        notifySelectionChanged(packageId)
     }
 
     class NetworkPackageViewHolder(
@@ -268,7 +293,8 @@ class NetworkPackageAdapter(
         private val iconCache: LruCache<String, Drawable>,
         private val getHasCellular: () -> Boolean,
         private val isRefusedByBackend: (NetworkPackage) -> Boolean,
-        private val isIptablesRunning: () -> Boolean
+        private val isIptablesRunning: () -> Boolean,
+        private val iconScope: CoroutineScope
     ) : RecyclerView.ViewHolder(itemView) {
 
         private val selectionCheckbox: CheckBox = itemView.findViewById(R.id.selection_checkbox)
@@ -291,16 +317,27 @@ class NetworkPackageAdapter(
         private val roamingIcon: ImageView = itemView.findViewById(R.id.roaming_icon)
         private val roamingBlockedOverlay: ImageView = itemView.findViewById(R.id.roaming_blocked_overlay)
 
-        private val scope = CoroutineScope(Dispatchers.Main)
-
         private var currentPackage: NetworkPackage? = null
         private var currentIsSelectionMode: Boolean = false
         // Track which package the icon was loaded for (to avoid race conditions)
         private var iconLoadedForPackage: String? = null
 
+        fun updateSelection(isSelectionMode: Boolean) {
+            currentIsSelectionMode = isSelectionMode
+            val pkg = currentPackage ?: return
+            if (isSelectionMode) {
+                selectionCheckbox.visibility = View.VISIBLE
+                selectionCheckbox.isChecked = isPackageSelected(pkg.id)
+                val shouldDim = (!pkg.paintedAllowCritical && (pkg.isSystemCritical || pkg.isVpnApp)) ||
+                    isRefusedByBackend(pkg)
+                selectionCheckbox.alpha = if (shouldDim) 0.5f else 1.0f
+            } else {
+                selectionCheckbox.visibility = View.GONE
+            }
+        }
+
         fun bind(pkg: NetworkPackage, isSelectionMode: Boolean) {
             currentPackage = pkg
-            currentIsSelectionMode = isSelectionMode
 
             appName.text = pkg.name
             packageName.text = pkg.packageName
@@ -342,16 +379,7 @@ class NetworkPackageAdapter(
                 isRefusedByBackend(pkg)
             itemView.alpha = if (shouldDim) 0.6f else 1.0f
 
-            if (isSelectionMode) {
-                selectionCheckbox.visibility = View.VISIBLE
-                val isSelected = isPackageSelected(pkg.id)
-                selectionCheckbox.isChecked = isSelected
-
-                val canSelect = !shouldDim
-                selectionCheckbox.alpha = if (canSelect) 1.0f else 0.5f
-            } else {
-                selectionCheckbox.visibility = View.GONE
-            }
+            updateSelection(isSelectionMode)
 
             if (showIcons) {
                 appIcon.visibility = View.VISIBLE
@@ -366,7 +394,7 @@ class NetworkPackageAdapter(
                     iconLoadedForPackage = null
 
                     val context = itemView.context
-                    scope.launch {
+                    iconScope.launch {
                         val icon = withContext(Dispatchers.IO) {
                             try {
                                 val pm = context.packageManager

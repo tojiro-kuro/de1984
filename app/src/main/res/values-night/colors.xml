@@ -8,21 +8,36 @@
     <color name="firewall_switched_text">#FFCC80</color>
     <color name="firewall_down_banner_fill">#33B71C1C</color>
     <color name="firewall_down_banner_stroke">#80EF5350</color>
-    <!-- Dark Mode - Background is dark gray, text is white, bottom nav has dark pill -->
+    <!-- Dark Mode - Background is near-black titanium, text is light, bottom nav has dark pill -->
 
-    <!-- Background Color (Dark Mode) - Dark gray instead of white -->
-    <color name="white">#2C2C2C</color> <!-- Dark gray background for dark mode -->
-    <color name="background_dark">#2C2C2C</color> <!-- Dark gray background -->
+    <!-- Background Color (Dark Mode) -->
+    <color name="white">#0F1214</color> <!-- Near-black titanium background for dark mode -->
+    <color name="background_dark">#0F1214</color>
+    <color name="surface_dark">#1A1E21</color>
+
+    <!-- Monochrome Titanium accent in dark mode: light metal, dark text on it -->
+    <color name="lineage_teal">#D8DCE0</color>
+    <color name="accent_titanium">#D8DCE0</color>
+    <color name="on_accent">#14171A</color>
+    <color name="status_bar_color">#0E1113</color>
 
     <!-- Chip Colors (Dark Mode) -->
+    <color name="chip_background_checked">#2E3438</color> <!-- Dark brushed titanium -->
     <color name="chip_background_unchecked">#00FFFFFF</color> <!-- Transparent background for unselected chips -->
-    <color name="chip_text_unchecked">#B0BEC5</color> <!-- Light gray text for unselected chips -->
-    <color name="chip_stroke_unchecked">#B0BEC5</color> <!-- Light gray border for unselected chips -->
+    <color name="chip_stroke_checked">#C7CCD1</color> <!-- Light titanium -->
+    <color name="chip_text_checked">#ECEFF1</color> <!-- Near white -->
+    <color name="chip_text_unchecked">#A7AEB5</color> <!-- Light gray text for unselected chips -->
+    <color name="chip_stroke_unchecked">#A7AEB5</color> <!-- Light gray border for unselected chips -->
+
+    <!-- Status Badge Colors (Dark Mode) -->
+    <color name="badge_background_success">#2E3438</color>
+    <color name="badge_stroke_success">#C7CCD1</color>
+    <color name="badge_text_success">#ECEFF1</color>
 
     <!-- Affects Info Box Colors (Dark Mode) -->
-    <color name="affects_info_box_background">#1E1E1E</color> <!-- Darker gray for better contrast -->
-    <color name="affects_info_box_stroke">#424242</color>     <!-- Medium gray border -->
-    <color name="affects_info_box_text">#E0E0E0</color>       <!-- Light gray text -->
+    <color name="affects_info_box_background">#171B1E</color> <!-- Darker titanium -->
+    <color name="affects_info_box_stroke">#3A4146</color>     <!-- Medium gray border -->
+    <color name="affects_info_box_text">#DDE1E4</color>       <!-- Light gray text -->
 
     <!-- Bloatware Badge Colors (Dark Mode) -->
     <color name="badge_bloatware_bg">#F5F5DC</color>      <!-- Cream/Beige background -->
@@ -30,7 +45,7 @@
     <color name="badge_bloatware_text">#424242</color>    <!-- Dark grey text -->
 
     <!-- Log Viewer Colors (Dark Mode) -->
-    <color name="log_viewer_background">#1A1A1A</color>   <!-- Darker terminal style -->
-    <color name="log_text_color">#B0BEC5</color>          <!-- Light blue-grey text -->
+    <color name="log_viewer_background">#0C0E10</color>   <!-- Near-black terminal style -->
+    <color name="log_text_color">#C3C9CE</color>          <!-- Light titanium text -->
 </resources>
 

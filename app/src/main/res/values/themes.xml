@@ -3,7 +3,7 @@
     <!-- Base application theme for De1984 - Light Mode -->
     <style name="Theme.De1984" parent="android:Theme.Material.Light.NoActionBar">
         <!-- Status bar -->
-        <item name="android:statusBarColor">@color/lineage_teal</item>
+        <item name="android:statusBarColor">@color/status_bar_color</item>
         <item name="android:windowLightStatusBar">false</item>
 
         <!-- Navigation bar -->
@@ -40,11 +40,11 @@
         <!-- Window background -->
         <item name="android:windowBackground">@color/white</item>
 
-        <!-- Material 3 color scheme - De1984 teal theme (used when Dynamic Colors are disabled) -->
+        <!-- Material 3 color scheme - De1984 titanium theme (used when Dynamic Colors are disabled) -->
         <item name="colorPrimary">@color/lineage_teal</item>
-        <item name="colorOnPrimary">@color/text_white</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorPrimaryContainer">@color/lineage_teal</item>
-        <item name="colorOnPrimaryContainer">@color/text_white</item>
+        <item name="colorOnPrimaryContainer">@color/on_accent</item>
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/black</item>
     </style>

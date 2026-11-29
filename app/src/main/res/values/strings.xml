@@ -351,6 +351,7 @@
     <string name="language_russian">Русский (Russian)</string>
     <string name="language_arabic">العربية (Arabic)</string>
     <string name="language_polish">Polski (Polish)</string>
+    <string name="language_spanish">Español (Spanish)</string>
 
     <!-- Settings Screen -->
     <string name="settings_app_version">Version %s</string>
@@ -417,6 +418,10 @@
 
     <string name="settings_dynamic_color_title">Use Dynamic Color</string>
     <string name="settings_dynamic_color_description">Adapt app colors to match your device wallpaper (Android 12+). Requires app restart.</string>
+    <string name="settings_dynamic_color_preset_title">Dynamic color palette</string>
+    <string name="settings_dynamic_color_preset_description">Choose how Dynamic Color builds the palette. Monochrome keeps it neutral and grayscale, still following the wallpaper tone.</string>
+    <string name="settings_dynamic_color_preset_system">Device palette</string>
+    <string name="settings_dynamic_color_preset_monochrome">Monochrome</string>
 
     <string name="settings_backup_restore_title">Backup &amp; Restore</string>
     <string name="settings_backup_restore_description">Save and restore your firewall rules</string>

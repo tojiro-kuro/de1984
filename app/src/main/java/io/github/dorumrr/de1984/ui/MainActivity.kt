@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -446,42 +445,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyBottomNavigationColors() {
-        val prefs = getSharedPreferences(Constants.Settings.PREFS_NAME, Context.MODE_PRIVATE)
-        val useDynamicColors = prefs.getBoolean(
-            Constants.Settings.KEY_USE_DYNAMIC_COLORS,
-            Constants.Settings.DEFAULT_USE_DYNAMIC_COLORS
+        // Resolve the role: the nav follows titanium/monochrome, not fixed white.
+        val typedValue = android.util.TypedValue()
+        theme.resolveAttribute(com.google.android.material.R.attr.colorOnPrimaryContainer, typedValue, true)
+        val onPrimaryContainer = typedValue.data
+
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf()
         )
-
-        if (useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val typedValue = android.util.TypedValue()
-            theme.resolveAttribute(com.google.android.material.R.attr.colorOnPrimaryContainer, typedValue, true)
-            val onPrimaryContainer = typedValue.data
-
-            val states = arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf()
-            )
-            val colors = intArrayOf(
-                onPrimaryContainer,
-                applyAlpha(onPrimaryContainer, 0.6f)
-            )
-            val colorStateList = android.content.res.ColorStateList(states, colors)
-            binding.bottomNavigation.itemIconTintList = colorStateList
-            binding.bottomNavigation.itemTextColor = colorStateList
-        } else {
-            val white = ContextCompat.getColor(this, R.color.text_white)
-            val states = arrayOf(
-                intArrayOf(android.R.attr.state_checked),
-                intArrayOf()
-            )
-            val colors = intArrayOf(
-                white,
-                applyAlpha(white, 0.6f)
-            )
-            val colorStateList = android.content.res.ColorStateList(states, colors)
-            binding.bottomNavigation.itemIconTintList = colorStateList
-            binding.bottomNavigation.itemTextColor = colorStateList
-        }
+        val colors = intArrayOf(
+            onPrimaryContainer,
+            applyAlpha(onPrimaryContainer, 0.6f)
+        )
+        val colorStateList = android.content.res.ColorStateList(states, colors)
+        binding.bottomNavigation.itemIconTintList = colorStateList
+        binding.bottomNavigation.itemTextColor = colorStateList
     }
 
     private fun applyAlpha(color: Int, alpha: Float): Int {

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- De1984 Color Palette -->
+    <!-- De1984 Color Palette — Monochrome Titanium -->
     <!-- Primary Colors -->
-    <color name="lineage_teal">#167C80</color>
+    <color name="lineage_teal">#2F3437</color> <!-- Graphite titanium accent -->
+    <color name="accent_titanium">#2F3437</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="status_bar_color">#2F3437</color>
     
     <!-- Secondary Colors -->
     
@@ -27,20 +30,20 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="text_white">#FFFFFF</color> <!-- Always white text, even in dark mode -->
-    <color name="outline">#90A4AE</color>
+    <color name="outline">#8A9199</color>
 
     <!-- Chip Colors (Light Mode) -->
-    <color name="chip_background_checked">#E0F2F1</color> <!-- Light teal -->
+    <color name="chip_background_checked">#ECEEF0</color> <!-- Brushed titanium -->
     <color name="chip_background_unchecked">#FFFFFF</color> <!-- White -->
-    <color name="chip_stroke_checked">#00897B</color> <!-- Teal -->
-    <color name="chip_stroke_unchecked">#BDBDBD</color> <!-- Light gray -->
-    <color name="chip_text_checked">#00695C</color> <!-- Dark teal -->
-    <color name="chip_text_unchecked">#616161</color> <!-- Dark gray -->
+    <color name="chip_stroke_checked">#2F3437</color> <!-- Graphite -->
+    <color name="chip_stroke_unchecked">#C3C8CD</color> <!-- Light titanium gray -->
+    <color name="chip_text_checked">#1B1F22</color> <!-- Near black -->
+    <color name="chip_text_unchecked">#5B6167</color> <!-- Dark gray -->
 
     <!-- Status Badge Colors (Light Mode) -->
-    <color name="badge_background_success">#E0F2F1</color> <!-- Light teal - matches chip_background_checked -->
-    <color name="badge_stroke_success">#00897B</color> <!-- Teal - matches chip_stroke_checked -->
-    <color name="badge_text_success">#00695C</color> <!-- Dark teal - matches chip_text_checked -->
+    <color name="badge_background_success">#ECEEF0</color> <!-- Brushed titanium - matches chip_background_checked -->
+    <color name="badge_stroke_success">#2F3437</color> <!-- Graphite - matches chip_stroke_checked -->
+    <color name="badge_text_success">#1B1F22</color> <!-- Near black - matches chip_text_checked -->
     <color name="badge_background_error">#FFEBEE</color> <!-- Light red - Material Red 50 -->
     <color name="badge_stroke_error">#D32F2F</color> <!-- Red - Material Red 700 -->
     <color name="badge_text_error">#B71C1C</color> <!-- Dark red - Material Red 900 -->

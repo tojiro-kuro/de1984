@@ -34,7 +34,7 @@ android {
         versionCode = 55
         versionName = "2.8.5"
 
-        resourceConfigurations += listOf("en", "ro", "pt", "zh", "it", "fr", "ru", "ar", "pl")
+        resourceConfigurations += listOf("en", "ro", "pt", "zh", "it", "fr", "ru", "ar", "pl", "es")
 
         vectorDrawables {
             useSupportLibrary = true

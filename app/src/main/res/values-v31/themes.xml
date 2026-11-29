@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Monochrome preset: system neutral tones instead of wallpaper accents. -->
+    <style name="ThemeOverlay.De1984.Monochrome" parent="">
+        <item name="colorPrimary">@android:color/system_neutral1_600</item>
+        <item name="colorOnPrimary">@android:color/system_neutral1_0</item>
+        <item name="colorPrimaryContainer">@android:color/system_neutral1_100</item>
+        <item name="colorOnPrimaryContainer">@android:color/system_neutral1_900</item>
+
+        <item name="colorSecondary">@android:color/system_neutral2_600</item>
+        <item name="colorOnSecondary">@android:color/system_neutral2_0</item>
+        <item name="colorSecondaryContainer">@android:color/system_neutral2_100</item>
+        <item name="colorOnSecondaryContainer">@android:color/system_neutral2_900</item>
+
+        <item name="colorTertiary">@android:color/system_neutral1_600</item>
+        <item name="colorOnTertiary">@android:color/system_neutral1_0</item>
+        <item name="colorTertiaryContainer">@android:color/system_neutral1_200</item>
+        <item name="colorOnTertiaryContainer">@android:color/system_neutral1_900</item>
+
+        <item name="colorSurface">@android:color/system_neutral1_10</item>
+        <item name="colorOnSurface">@android:color/system_neutral1_900</item>
+        <item name="colorSurfaceVariant">@android:color/system_neutral2_100</item>
+        <item name="colorOnSurfaceVariant">@android:color/system_neutral2_700</item>
+        <item name="colorOutline">@android:color/system_neutral2_500</item>
+    </style>
+</resources>

@@ -252,6 +252,8 @@ class SettingsFragmentViews : BaseFragment<FragmentSettingsBinding>() {
 
         setupLanguageSelectionDropdown()
 
+        setupDynamicColorPresetDropdown()
+
         binding.appLogsItem.setOnClickListener {
             val intent = Intent(requireContext(), io.github.dorumrr.de1984.ui.logs.LogsActivity::class.java)
             startActivity(intent)
@@ -431,6 +433,17 @@ class SettingsFragmentViews : BaseFragment<FragmentSettingsBinding>() {
         }
         isDynamicColorsSwitchListenerAttached = true
 
+        binding.dynamicColorPresetContainer.visibility =
+            if (state.useDynamicColors) View.VISIBLE else View.GONE
+        val currentPreset = when (state.dynamicColorPreset) {
+            Constants.Settings.DYNAMIC_COLOR_PRESET_MONOCHROME ->
+                getString(R.string.settings_dynamic_color_preset_monochrome)
+            else -> getString(R.string.settings_dynamic_color_preset_system)
+        }
+        if (binding.dynamicColorPresetDropdown.text?.toString() != currentPreset) {
+            binding.dynamicColorPresetDropdown.setText(currentPreset, false)
+        }
+
         binding.allowCriticalUninstallSwitch.setOnCheckedChangeListener(null)
         AppLogger.d(TAG, "updateUI: Setting allowCriticalUninstallSwitch.isChecked = ${state.allowCriticalPackageUninstall}")
         binding.allowCriticalUninstallSwitch.isChecked = state.allowCriticalPackageUninstall
@@ -560,6 +573,8 @@ class SettingsFragmentViews : BaseFragment<FragmentSettingsBinding>() {
 
         setupLanguageSelectionDropdown()
 
+        setupDynamicColorPresetDropdown()
+
         state.message?.let { message ->
             viewModel.clearMessage()
             StandardDialog.showInfo(
@@ -648,7 +663,8 @@ class SettingsFragmentViews : BaseFragment<FragmentSettingsBinding>() {
             LanguageOption(Constants.Settings.LANGUAGE_FRENCH, getString(io.github.dorumrr.de1984.R.string.language_french)),
             LanguageOption(Constants.Settings.LANGUAGE_RUSSIAN, getString(io.github.dorumrr.de1984.R.string.language_russian)),
             LanguageOption(Constants.Settings.LANGUAGE_ARABIC, getString(io.github.dorumrr.de1984.R.string.language_arabic)),
-            LanguageOption(Constants.Settings.LANGUAGE_POLISH, getString(io.github.dorumrr.de1984.R.string.language_polish))
+            LanguageOption(Constants.Settings.LANGUAGE_POLISH, getString(io.github.dorumrr.de1984.R.string.language_polish)),
+            LanguageOption(Constants.Settings.LANGUAGE_SPANISH, getString(io.github.dorumrr.de1984.R.string.language_spanish))
         ).let { list ->
             listOf(list.first()) + list.drop(1).sortedBy { it.displayName }
         }
@@ -699,10 +715,42 @@ class SettingsFragmentViews : BaseFragment<FragmentSettingsBinding>() {
                     Constants.Settings.LANGUAGE_RUSSIAN -> androidx.core.os.LocaleListCompat.forLanguageTags("ru")
                     Constants.Settings.LANGUAGE_ARABIC -> androidx.core.os.LocaleListCompat.forLanguageTags("ar")
                     Constants.Settings.LANGUAGE_POLISH -> androidx.core.os.LocaleListCompat.forLanguageTags("pl")
+                    Constants.Settings.LANGUAGE_SPANISH -> androidx.core.os.LocaleListCompat.forLanguageTags("es")
                     else -> androidx.core.os.LocaleListCompat.getEmptyLocaleList()
                 }
                 androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(localeList)
             }, Constants.UI.DROPDOWN_DISMISSAL_DELAY_MS)
+        }
+    }
+
+    private fun setupDynamicColorPresetDropdown() {
+        data class PresetOption(val value: String, val label: String)
+
+        val presets = listOf(
+            PresetOption(
+                Constants.Settings.DYNAMIC_COLOR_PRESET_SYSTEM,
+                getString(R.string.settings_dynamic_color_preset_system)
+            ),
+            PresetOption(
+                Constants.Settings.DYNAMIC_COLOR_PRESET_MONOCHROME,
+                getString(R.string.settings_dynamic_color_preset_monochrome)
+            )
+        )
+
+        binding.dynamicColorPresetDropdown.setAdapter(
+            ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, presets.map { it.label })
+        )
+
+        val current = presets.firstOrNull { it.value == viewModel.uiState.value.dynamicColorPreset }
+            ?: presets.first()
+        binding.dynamicColorPresetDropdown.setText(current.label, false)
+
+        binding.dynamicColorPresetDropdown.setOnItemClickListener { _, _, position, _ ->
+            val selected = presets[position]
+            viewModel.setDynamicColorPreset(selected.value, showRestartDialog = true)
+            binding.dynamicColorPresetDropdown.setText(selected.label, false)
+            binding.dynamicColorPresetDropdown.dismissDropDown()
+            binding.dynamicColorPresetDropdown.clearFocus()
         }
     }
 
