@@ -177,6 +177,10 @@ class AndroidPackageDataSource(
             HiddenApiHelper.clearDisabledPackagesCache()
             HiddenApiHelper.clearInstalledAppsCache()
 
+            // 4,983 entries take ~1.8 s to parse. Started here so the parse overlaps the provider
+            // sweep below instead of blocking the first chunk of the package list.
+            val safetyWarmUp = async(Dispatchers.IO) { PackageSafetyLoader.loadSafetyData(context) }
+
             val getUsersStart = System.currentTimeMillis()
             val userProfiles = HiddenApiHelper.getUsers(context)
             val getUsersEnd = System.currentTimeMillis()
@@ -255,6 +259,10 @@ class AndroidPackageDataSource(
                     val sampleApps = installedPackages.take(5).map { it.packageName }
                     AppLogger.i(TAG, "📦 MULTI-USER: Sample apps from ${profile.displayName} profile: $sampleApps")
                 }
+
+                // Before the parallel chunks: 25 coroutines waiting on the same parse is 25x the
+                // wait in the counters and one long first chunk on the clock.
+                safetyWarmUp.await()
 
                 val chunkSize = 25
                 val packageChunks = installedPackages
@@ -390,6 +398,9 @@ class AndroidPackageDataSource(
             }
 
             val flowEndTime = System.currentTimeMillis()
+            // One line, no user data: the only way to read this metric from a release build, where
+            // AppLogger is silent by default.
+            android.util.Log.i("De1984Perf", "packages-ready ${flowEndTime - flowStartTime}ms count=${allPackages.size}")
             AppLogger.i(
                 TAG,
                 "⏱️ BREAKDOWN: metadata=${perfMetaMs.getAndSet(0)}ms safety=${perfSafetyMs.getAndSet(0)}ms label=${perfLabelMs.getAndSet(0)}ms"

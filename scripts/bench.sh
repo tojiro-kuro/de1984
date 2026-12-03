@@ -59,7 +59,7 @@ cmd_measure() {
   local label="${1:-run}"
   need apksigner
   local rel
-  rel=$(find "$OUT/apk" -name "*release*.apk" | head -1)
+  rel=$(find "$OUT/apk" -name "*.apk" ! -name "*debug*" | head -1)
   [ -n "$rel" ] || die "no release apk under $OUT/apk (run: scripts/bench.sh build)"
   local signed="$OUT/de1984-release-$label.apk"
   apksigner sign --ks "$KS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --out "$signed" "$rel" \
@@ -98,6 +98,13 @@ cmd_measure() {
   echo "== frames"
   su -c "am force-stop $PKG; am start -W -n '$ACTIVITY' >/dev/null 2>&1; sleep 3; dumpsys gfxinfo $PKG framestats" </dev/null 2>&1 \
     | grep -m1 -E 'Janky frames|Total frames rendered' || true
+  echo "== package list"
+  for i in 1 2 3; do
+    su -c "am force-stop $PKG" </dev/null 2>&1
+    sleep 2
+    su -c "logcat -c; am start -n '$ACTIVITY' >/dev/null 2>&1; sleep 10; logcat -d -s De1984Perf" </dev/null 2>&1 \
+      | grep -o 'packages-ready [0-9]*ms count=[0-9]*' || echo "run $i: no marker"
+  done
   echo "== wrote $tsv"
 }
 
