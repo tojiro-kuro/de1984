@@ -58,10 +58,6 @@ class AndroidPackageDataSource(
 
     private val packageManager = context.packageManager
 
-    private val perfMetaMs = java.util.concurrent.atomic.AtomicLong(0)
-    private val perfSafetyMs = java.util.concurrent.atomic.AtomicLong(0)
-    private val perfLabelMs = java.util.concurrent.atomic.AtomicLong(0)
-
     private val packagesFlow = MutableSharedFlow<List<PackageEntity>>(replay = 1)
 
     private val loadMutex = Mutex()
@@ -216,16 +212,33 @@ class AndroidPackageDataSource(
                 AppLogger.i(TAG, "   → userId=${profile.userId}, name=${profile.displayName}, isWork=${profile.isWorkProfile}, isClone=${profile.isCloneProfile}")
             }
 
+            // Profiles are independent. Warming them one after another multiplied the scan by the
+            // profile count. This warms them together, so the loop below is cache hits.
+            // prefetchPackageInfoCache answers every getPackageMetadataBatch call in the chunk loop:
+            // measured 11 ms per package, ~4.0 s for 342 packages on hardware 2026-12-03.
+            userProfiles.map { profile ->
+                async(Dispatchers.IO) {
+                    HiddenApiHelper.prefetchPackageInfoCache(
+                        context,
+                        HiddenApiHelper.PACKAGE_DETAIL_FLAGS,
+                        profile.userId
+                    )
+                    HiddenApiHelper.getInstalledApplicationsAsUser(
+                        context,
+                        HiddenApiHelper.APP_LIST_FLAGS,
+                        profile.userId
+                    )
+                    // A hidden app is in the wide list above and missing from this plain one.
+                    HiddenApiHelper.getInstalledApplicationsAsUser(
+                        context,
+                        PackageManager.GET_META_DATA,
+                        profile.userId
+                    )
+                }
+            }.awaitAll()
+
             for (profile in userProfiles) {
                 val profileStart = System.currentTimeMillis()
-
-                // One call answers every getPackageMetadataBatch below. ~4.0 s of per-package
-                // lookups measured at 11 ms each; this replaces them with a cache warm.
-                HiddenApiHelper.prefetchPackageInfoCache(
-                    context,
-                    HiddenApiHelper.PACKAGE_DETAIL_FLAGS,
-                    profile.userId
-                )
 
                 val installedPackages = HiddenApiHelper.getInstalledApplicationsAsUser(
                     context,
@@ -277,9 +290,7 @@ class AndroidPackageDataSource(
 
                             // OPTIMIZATION: Single batch call instead of 7 separate calls
                             // This reduces ~1400+ system calls to ~200 for typical device
-                            val m0 = System.currentTimeMillis()
                             val metadata = getPackageMetadataBatch(appInfo.packageName, profile.userId)
-                            perfMetaMs.addAndGet(System.currentTimeMillis() - m0)
 
                             val absoluteUid = appInfo.uid
 
@@ -327,18 +338,14 @@ class AndroidPackageDataSource(
                                 )
                             }
 
-                            val s0 = System.currentTimeMillis()
                             val criticality = PackageSafetyLoader.getCriticality(context, appInfo.packageName)
                             val category = PackageSafetyLoader.getCategory(context, appInfo.packageName)
                             val affects = PackageSafetyLoader.getAffects(context, appInfo.packageName)
-                            perfSafetyMs.addAndGet(System.currentTimeMillis() - s0)
 
-                            val l0 = System.currentTimeMillis()
                             val labelKey = PackageLabelCache.cacheKey(appInfo.packageName, metadata.versionCode, localeTag)
                             val appLabel = PackageLabelCache.get(context, labelKey) ?: getAppName(appInfo).also {
                                 newLabels[labelKey] = it
                             }
-                            perfLabelMs.addAndGet(System.currentTimeMillis() - l0)
 
                             PackageEntity(
                                 // Recorded, not re-read later: these are the values THIS scan
@@ -401,10 +408,6 @@ class AndroidPackageDataSource(
             // One line, no user data: the only way to read this metric from a release build, where
             // AppLogger is silent by default.
             android.util.Log.i("De1984Perf", "packages-ready ${flowEndTime - flowStartTime}ms count=${allPackages.size}")
-            AppLogger.i(
-                TAG,
-                "⏱️ BREAKDOWN: metadata=${perfMetaMs.getAndSet(0)}ms safety=${perfSafetyMs.getAndSet(0)}ms label=${perfLabelMs.getAndSet(0)}ms"
-            )
             AppLogger.i(TAG, "⏱️ TIMING: getPackages COMPLETE - Total time: ${flowEndTime - flowStartTime}ms for ${allPackages.size} packages")
 
             // An EMPTY scan is a failed scan, not an empty device. Every Android device has

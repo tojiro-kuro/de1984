@@ -11,6 +11,7 @@ import io.github.dorumrr.de1984.data.firewall.IptablesFirewallBackend
 import io.github.dorumrr.de1984.data.firewall.NetworkPolicyManagerFirewallBackend
 import io.github.dorumrr.de1984.data.multiuser.HiddenApiHelper
 import io.github.dorumrr.de1984.utils.AppLogger
+import io.github.dorumrr.de1984.utils.PackageSafetyLoader
 import io.github.dorumrr.de1984.domain.firewall.FirewallBackendType
 import io.github.dorumrr.de1984.utils.Constants
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,12 @@ class De1984Application : Application() {
         dependencies = De1984Dependencies.getInstance(this)
 
         dependencies.shizukuManager.registerListeners()
+
+        // 4,983 entries take ~1.8 s to parse. Started here so it is usually ready before the first
+        // package scan asks for it, instead of blocking the first chunk of the list.
+        dependencies.applicationScope.launch(Dispatchers.IO) {
+            PackageSafetyLoader.loadSafetyData(this@De1984Application)
+        }
 
         HiddenApiHelper.setShizukuManager(dependencies.shizukuManager)
         HiddenApiHelper.onUsersRemoved = { userIds ->

@@ -158,7 +158,11 @@ class MainActivity : AppCompatActivity() {
         setupMainUI(savedInstanceState)
 
         AppLogger.d(TAG, "🔄 Starting PackageMonitoringService")
-        PackageMonitoringService.startMonitoring(this)
+        // After the first frame. The service only registers receivers, and every millisecond spent
+        // here is a millisecond the user waits for the list.
+        window.decorView.post {
+            PackageMonitoringService.startMonitoring(this)
+        }
 
         if (!permissionManager.hasNotificationPermission()) {
             AppLogger.d(TAG, "⚠️  Notification permission not granted, requesting...")
