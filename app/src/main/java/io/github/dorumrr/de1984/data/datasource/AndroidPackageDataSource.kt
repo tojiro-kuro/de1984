@@ -57,6 +57,10 @@ class AndroidPackageDataSource(
 
     private val packageManager = context.packageManager
 
+    private val perfMetaMs = java.util.concurrent.atomic.AtomicLong(0)
+    private val perfSafetyMs = java.util.concurrent.atomic.AtomicLong(0)
+    private val perfLabelMs = java.util.concurrent.atomic.AtomicLong(0)
+
     private val packagesFlow = MutableSharedFlow<List<PackageEntity>>(replay = 1)
 
     private val loadMutex = Mutex()
@@ -259,7 +263,9 @@ class AndroidPackageDataSource(
 
                             // OPTIMIZATION: Single batch call instead of 7 separate calls
                             // This reduces ~1400+ system calls to ~200 for typical device
+                            val m0 = System.currentTimeMillis()
                             val metadata = getPackageMetadataBatch(appInfo.packageName, profile.userId)
+                            perfMetaMs.addAndGet(System.currentTimeMillis() - m0)
 
                             val absoluteUid = appInfo.uid
 
@@ -307,9 +313,15 @@ class AndroidPackageDataSource(
                                 )
                             }
 
+                            val s0 = System.currentTimeMillis()
                             val criticality = PackageSafetyLoader.getCriticality(context, appInfo.packageName)
                             val category = PackageSafetyLoader.getCategory(context, appInfo.packageName)
                             val affects = PackageSafetyLoader.getAffects(context, appInfo.packageName)
+                            perfSafetyMs.addAndGet(System.currentTimeMillis() - s0)
+
+                            val l0 = System.currentTimeMillis()
+                            val appLabel = getAppName(appInfo)
+                            perfLabelMs.addAndGet(System.currentTimeMillis() - l0)
 
                             PackageEntity(
                                 // Recorded, not re-read later: these are the values THIS scan
@@ -319,7 +331,7 @@ class AndroidPackageDataSource(
                                 packageName = appInfo.packageName,
                                 userId = profile.userId,
                                 uid = absoluteUid,
-                                name = getAppName(appInfo),
+                                name = appLabel,
                                 icon = getAppIconEmoji(appInfo),
                                 isEnabled = appInfo.enabled,
                                 type = if (isSystemApp(appInfo)) Constants.Packages.TYPE_SYSTEM else Constants.Packages.TYPE_USER,
@@ -367,6 +379,10 @@ class AndroidPackageDataSource(
             }
 
             val flowEndTime = System.currentTimeMillis()
+            AppLogger.i(
+                TAG,
+                "⏱️ BREAKDOWN: metadata=${perfMetaMs.getAndSet(0)}ms safety=${perfSafetyMs.getAndSet(0)}ms label=${perfLabelMs.getAndSet(0)}ms"
+            )
             AppLogger.i(TAG, "⏱️ TIMING: getPackages COMPLETE - Total time: ${flowEndTime - flowStartTime}ms for ${allPackages.size} packages")
 
             // An EMPTY scan is a failed scan, not an empty device. Every Android device has
