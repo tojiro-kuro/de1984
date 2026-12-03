@@ -99,3 +99,4 @@ keystore.properties
 keystore.properties.backup*
 # Local, one-off working output (audits, mockups, reports)
 artifacts/
+.artifacts/
