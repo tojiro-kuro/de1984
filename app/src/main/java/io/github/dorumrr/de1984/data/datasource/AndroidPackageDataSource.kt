@@ -204,6 +204,15 @@ class AndroidPackageDataSource(
 
             for (profile in userProfiles) {
                 val profileStart = System.currentTimeMillis()
+
+                // One call answers every getPackageMetadataBatch below. ~4.0 s of per-package
+                // lookups measured at 11 ms each; this replaces them with a cache warm.
+                HiddenApiHelper.prefetchPackageInfoCache(
+                    context,
+                    HiddenApiHelper.PACKAGE_DETAIL_FLAGS,
+                    profile.userId
+                )
+
                 val installedPackages = HiddenApiHelper.getInstalledApplicationsAsUser(
                     context,
                     HiddenApiHelper.APP_LIST_FLAGS,

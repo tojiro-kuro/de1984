@@ -675,6 +675,83 @@ object HiddenApiHelper {
         return emptyList()
     }
 
+    /**
+     * One binder call that answers [getPackageInfoAsUser] for every package of [userId].
+     *
+     * The list sweep spent ~11 ms per package on per-package lookups: 342 calls, ~4.0 s measured on
+     * hardware 2026-12-03, and a second sweep repeated it for the firewall. The same data comes back
+     * for all packages in a single `getInstalledPackagesAsUser` call, so this warms
+     * [packageInfoCache] and every later lookup is a map hit. Filtering, exclusions and permission
+     * lists stay with each caller - only the round trip is shared.
+     *
+     * Returns how many entries were warmed, or 0 when the hidden call is unavailable. Callers then
+     * fall back to the per-package path unchanged, so a device that refuses the call is slower,
+     * never wrong.
+     */
+    fun prefetchPackageInfoCache(context: Context, flags: Int, userId: Int): Int {
+        val start = System.currentTimeMillis()
+        val packages = getInstalledPackagesAsUser(context, flags, userId)
+        if (packages.isEmpty()) return 0
+
+        val now = System.currentTimeMillis()
+        synchronized(packageInfoLock) {
+            if (now - packageInfoCacheTime >= PACKAGE_INFO_CACHE_TTL) {
+                packageInfoCache.clear()
+                packageInfoCacheTime = now
+            }
+            for (info in packages) {
+                packageInfoCache["$userId:$flags:${info.packageName}"] = info
+            }
+        }
+        AppLogger.i(
+            TAG,
+            "⚡ PREFETCH: ${packages.size} package infos for user $userId in ${System.currentTimeMillis() - start}ms"
+        )
+        return packages.size
+    }
+
+    /**
+     * Whole-package read for another user, in one call. Mirrors [getInstalledApplicationsAsUser]:
+     * the public call for De1984's own profile, the hidden `getInstalledPackagesAsUser` for the rest,
+     * and an empty list (never a partial answer) when neither can read.
+     */
+    fun getInstalledPackagesAsUser(context: Context, flags: Int, userId: Int): List<PackageInfo> {
+        if (!initialized) initialize()
+
+        if (userId == Constants.Firewall.ownUserId()) {
+            return try {
+                context.packageManager.getInstalledPackages(flags)
+            } catch (e: Exception) {
+                AppLogger.d(TAG, "getInstalledPackages failed for own user: ${e.message}")
+                emptyList()
+            }
+        }
+
+        ensureCrossUserPermission(context)
+
+        if (hiddenApiAvailable) {
+            try {
+                val pm = context.packageManager
+                val method = pm.javaClass.getMethod(
+                    "getInstalledPackagesAsUser",
+                    Int::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType
+                )
+
+                @Suppress("UNCHECKED_CAST")
+                val packages = method.invoke(pm, flags, userId) as? List<PackageInfo>
+                if (!packages.isNullOrEmpty()) {
+                    AppLogger.d(TAG, "✅ Found ${packages.size} package infos for user $userId via hidden API")
+                    return packages
+                }
+            } catch (e: Exception) {
+                AppLogger.d(TAG, "Hidden API getInstalledPackagesAsUser failed for user $userId: ${describeReflectionFailure(e)}")
+            }
+        }
+
+        return emptyList()
+    }
+
     private fun cacheInstalledApps(userId: Int, flags: Int, apps: List<ApplicationInfo>, generation: Int, appsRead: Int) {
         synchronized(installedAppsLock) {
             if (generation != cacheGeneration.get() || appsRead != appsGeneration.get()) return
@@ -781,7 +858,13 @@ object HiddenApiHelper {
 
         val startTime = System.currentTimeMillis()
         val generation = cacheGeneration.get()
-        val appsByUser = getUsers(context).map { profile ->
+        val networkUsers = getUsers(context)
+        // Warms the same cache the filter below reads, so the second sweep is a map hit instead of
+        // one binder call per package.
+        networkUsers.forEach { profile ->
+            prefetchPackageInfoCache(context, PACKAGE_DETAIL_FLAGS, profile.userId)
+        }
+        val appsByUser = networkUsers.map { profile ->
             profile.userId to getInstalledApplicationsAsUser(context, APP_LIST_FLAGS, profile.userId).filter(::isInstalledForUser)
         }
         // A profile always has installed system apps, so empty is a failed read. Dropping that profile would
