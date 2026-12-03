@@ -14,6 +14,7 @@ import io.github.dorumrr.de1984.data.multiuser.HiddenApiHelper
 import io.github.dorumrr.de1984.domain.model.FirewallRule
 import io.github.dorumrr.de1984.domain.repository.FirewallRepository
 import io.github.dorumrr.de1984.utils.Constants
+import io.github.dorumrr.de1984.utils.PackageLabelCache
 import io.github.dorumrr.de1984.utils.PackageSafetyLoader
 import io.github.dorumrr.de1984.utils.ShellRunner
 import kotlinx.coroutines.CancellationException
@@ -201,6 +202,11 @@ class AndroidPackageDataSource(
 
             val allPackages = mutableListOf<PackageEntity>()
 
+            // Labels are the expensive part of a scan: opening 342 APKs costs seconds. Resolved
+            // ones are reused across scans, and misses are written back once at the end.
+            val localeTag = context.resources.configuration.locales[0].toLanguageTag()
+            val newLabels = java.util.concurrent.ConcurrentHashMap<String, String>()
+
             AppLogger.i(TAG, "📱 MULTI-USER SUMMARY: ${userProfiles.size} profiles detected:")
             for (profile in userProfiles) {
                 AppLogger.i(TAG, "   → userId=${profile.userId}, name=${profile.displayName}, isWork=${profile.isWorkProfile}, isClone=${profile.isCloneProfile}")
@@ -320,7 +326,10 @@ class AndroidPackageDataSource(
                             perfSafetyMs.addAndGet(System.currentTimeMillis() - s0)
 
                             val l0 = System.currentTimeMillis()
-                            val appLabel = getAppName(appInfo)
+                            val labelKey = PackageLabelCache.cacheKey(appInfo.packageName, metadata.versionCode, localeTag)
+                            val appLabel = PackageLabelCache.get(context, labelKey) ?: getAppName(appInfo).also {
+                                newLabels[labelKey] = it
+                            }
                             perfLabelMs.addAndGet(System.currentTimeMillis() - l0)
 
                             PackageEntity(
@@ -363,6 +372,8 @@ class AndroidPackageDataSource(
                     allPackages.addAll(chunkResults)
                 }
             }
+
+            PackageLabelCache.putAll(context, newLabels)
 
             val personalCount = allPackages.count { !it.isWorkProfile && !it.isCloneProfile }
             val workCount = allPackages.count { it.isWorkProfile }

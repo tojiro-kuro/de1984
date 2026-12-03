@@ -115,6 +115,9 @@ object HiddenApiHelper {
     /** "userId:flags:packageName" -> PackageInfo, valid for one [PACKAGE_INFO_CACHE_TTL] window. */
     private val packageInfoCache = mutableMapOf<String, PackageInfo?>()
 
+    /** "userId:flags" -> when [prefetchPackageInfoCache] last warmed it. */
+    private val prefetchedAt = mutableMapOf<String, Long>()
+
     @Volatile
     private var packageInfoCacheTime: Long = 0
 
@@ -689,6 +692,12 @@ object HiddenApiHelper {
      * never wrong.
      */
     fun prefetchPackageInfoCache(context: Context, flags: Int, userId: Int): Int {
+        val prefetchKey = "$userId:$flags"
+        synchronized(packageInfoLock) {
+            val last = prefetchedAt[prefetchKey] ?: 0L
+            if (System.currentTimeMillis() - last < PACKAGE_INFO_CACHE_TTL) return 0
+        }
+
         val start = System.currentTimeMillis()
         val packages = getInstalledPackagesAsUser(context, flags, userId)
         if (packages.isEmpty()) return 0
@@ -702,6 +711,7 @@ object HiddenApiHelper {
             for (info in packages) {
                 packageInfoCache["$userId:$flags:${info.packageName}"] = info
             }
+            prefetchedAt[prefetchKey] = now
         }
         AppLogger.i(
             TAG,
@@ -766,6 +776,7 @@ object HiddenApiHelper {
         synchronized(packageInfoLock) {
             packageInfoCache.clear()
             packageInfoCacheTime = 0
+            prefetchedAt.clear()
         }
         synchronized(installedAppsLock) {
             installedAppsCache.clear()
