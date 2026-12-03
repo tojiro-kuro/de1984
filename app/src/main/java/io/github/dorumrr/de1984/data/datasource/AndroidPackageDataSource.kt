@@ -358,6 +358,7 @@ class AndroidPackageDataSource(
             }
 
             val flowEndTime = System.currentTimeMillis()
+            android.util.Log.i("De1984Perf", "packages-ready ${flowEndTime - flowStartTime}ms count=${allPackages.size}")
             AppLogger.i(TAG, "⏱️ TIMING: getPackages COMPLETE - Total time: ${flowEndTime - flowStartTime}ms for ${allPackages.size} packages")
 
             // An EMPTY scan is a failed scan, not an empty device. Every Android device has
